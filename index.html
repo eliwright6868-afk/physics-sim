@@ -116,7 +116,6 @@
     cursor: pointer;
   }
   .mini-btn:hover { background: rgba(51, 65, 85, 0.95); }
-  /* Touch Controls for Mobile/Tablet */
   #touch-ui {
     display: none;
     position: fixed;
@@ -206,35 +205,39 @@ window.addEventListener('resize', () => {
   H = canvas.height = window.innerHeight;
 });
 
-// --- AUDIO SYNTHESIZER ---
 let audioCtx = null;
 let soundEnabled = true;
 let engineOsc = null, engineGain = null, filterNode = null;
 let lastStepTime = 0;
 
 function initAudio() {
-  if (audioCtx) return;
-  const AC = window.AudioContext || window.webkitAudioContext;
-  audioCtx = new AC();
-  engineOsc = audioCtx.createOscillator();
-  engineGain = audioCtx.createGain();
-  filterNode = audioCtx.createBiquadFilter();
+  try {
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    engineOsc = audioCtx.createOscillator();
+    engineGain = audioCtx.createGain();
+    filterNode = audioCtx.createBiquadFilter();
 
-  engineOsc.type = 'sawtooth';
-  engineOsc.frequency.value = 42;
-  filterNode.type = 'lowpass';
-  filterNode.frequency.value = 180;
-  engineGain.gain.value = 0.04;
+    engineOsc.type = 'sawtooth';
+    engineOsc.frequency.value = 42;
+    filterNode.type = 'lowpass';
+    filterNode.frequency.value = 180;
+    engineGain.gain.value = 0.04;
 
-  engineOsc.connect(filterNode);
-  filterNode.connect(engineGain);
-  engineGain.connect(audioCtx.destination);
-  engineOsc.start();
+    engineOsc.connect(filterNode);
+    filterNode.connect(engineGain);
+    engineGain.connect(audioCtx.destination);
+    engineOsc.start();
+  } catch (e) {}
 }
 
 function updateEngineSound(rpm, active, walking) {
   if (!audioCtx || !soundEnabled) {
-    if (engineGain) engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+    if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
     return;
   }
   const now = audioCtx.currentTime;
@@ -290,7 +293,6 @@ function playCrashSound() {
   osc.stop(audioCtx.currentTime + 0.36);
 }
 
-// --- CONTROLS ---
 const keys = {};
 window.addEventListener('keydown', e => {
   keys[e.code] = true;
@@ -313,11 +315,8 @@ document.getElementById('sound-btn').onclick = () => {
 document.getElementById('cp-btn').onclick = () => resetLevel(true);
 document.getElementById('restart-btn').onclick = () => resetLevel(false);
 
-// --- LEVEL DEFINITIONS (Includes un-climbable vertical rock/log walls & wood bridges) ---
-// Terrain segments: { x1, y1, x2, y2, type: 'dirt' | 'wood' | 'stone' }
 function buildLevels() {
   return [
-    // LEVEL 1: Sunlit Trail & Log Obstacles
     {
       name: "SUNLIT PINE TRAIL",
       start: { x: 180, y: 340 },
@@ -329,5 +328,7 @@ function buildLevels() {
         { x1: 520, y1: 420, x2: 760, y2: 350, type: 'dirt' },
         { x1: 760, y1: 350, x2: 960, y2: 430, type: 'dirt' },
         { x1: 960, y1: 430, x2: 1220, y2: 430, type: 'dirt' },
-        // Wooden kicker ramp
         { x1: 1220, y1: 430, x2: 1380, y2: 365, type: 'wood' },
+        { x1: 1380, y1: 365, x2: 1385, y2: 440, type: 'wood' },
+        { x1: 1385, y1: 440, x2: 1750, y2: 440, type: 'dirt' },
+        { x1: 1750, y1: 440, x2: 1980, y2: 375, type: 'dirt' },
