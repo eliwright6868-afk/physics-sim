@@ -3,166 +3,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Physics Simulation - Terrain & Suspension</title>
+<title>Physics Simulation</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  body {
-    background: #0d131a;
-    overflow: hidden;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    color: #fff;
-  }
-  canvas {
-    display: block;
-    width: 100vw;
-    height: 100vh;
-  }
-  #hud {
-    position: fixed;
-    top: 16px;
-    left: 20px;
-    right: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    pointer-events: none;
-    z-index: 10;
-  }
-  .panel {
-    background: rgba(15, 23, 32, 0.72);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    padding: 10px 18px;
-    border-radius: 12px;
-    display: flex;
-    gap: 22px;
-    align-items: center;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
-  }
-  .stat-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #94a3b8;
-  }
-  .stat-val {
-    font-size: 20px;
-    font-weight: 700;
-    color: #f8fafc;
-    font-variant-numeric: tabular-nums;
-  }
-  .controls-hint {
-    position: fixed;
-    bottom: 16px;
-    left: 20px;
-    background: rgba(15, 23, 32, 0.65);
-    backdrop-filter: blur(6px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 8px 14px;
-    border-radius: 10px;
-    font-size: 12px;
-    color: #cbd5e1;
-    pointer-events: none;
-  }
+  body { background: #0d131a; overflow: hidden; font-family: system-ui, sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud { position: fixed; top: 16px; left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; z-index: 10; }
+  .panel { background: rgba(15, 23, 32, 0.75); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.14); padding: 10px 18px; border-radius: 12px; display: flex; gap: 22px; align-items: center; }
+  .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; }
+  .stat-val { font-size: 20px; font-weight: 700; color: #f8fafc; }
+  .controls-hint { position: fixed; bottom: 16px; left: 20px; background: rgba(15, 23, 32, 0.65); border: 1px solid rgba(255, 255, 255, 0.1); padding: 8px 14px; border-radius: 10px; font-size: 12px; color: #cbd5e1; pointer-events: none; }
   .controls-hint b { color: #38bdf8; }
-  #overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(9, 13, 18, 0.78);
-    backdrop-filter: blur(6px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 20;
-    transition: opacity 0.25s;
-  }
-  #overlay.hidden { opacity: 0; pointer-events: none; }
-  #overlay h1 {
-    font-size: 42px;
-    margin-bottom: 8px;
-    letter-spacing: -0.5px;
-    text-shadow: 0 4px 20px rgba(0,0,0,0.6);
-  }
-  #overlay p {
-    font-size: 16px;
-    color: #cbd5e1;
-    margin-bottom: 24px;
-  }
-  .btn {
-    pointer-events: auto;
-    background: linear-gradient(135deg, #f97316, #ea580c);
-    color: white;
-    border: none;
-    padding: 13px 28px;
-    font-size: 16px;
-    font-weight: 700;
-    border-radius: 10px;
-    cursor: pointer;
-    box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
-    transition: transform 0.12s, filter 0.12s;
-  }
-  .btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
-  .btn:active { transform: translateY(0); }
+  #overlay { position: fixed; inset: 0; background: rgba(9, 13, 18, 0.78); backdrop-filter: blur(6px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+  #overlay.hidden { display: none; }
+  #overlay h1 { font-size: 42px; margin-bottom: 8px; }
+  #overlay p { font-size: 16px; color: #cbd5e1; margin-bottom: 24px; text-align: center; padding: 0 20px; }
+  .btn { pointer-events: auto; background: linear-gradient(135deg, #f97316, #ea580c); color: white; border: none; padding: 14px 32px; font-size: 17px; font-weight: 700; border-radius: 10px; cursor: pointer; }
+  .btn:hover { filter: brightness(1.1); }
   #top-btns { pointer-events: auto; display: flex; gap: 10px; }
-  .mini-btn {
-    background: rgba(30, 41, 59, 0.85);
-    border: 1px solid rgba(255,255,255,0.18);
-    color: #f1f5f9;
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .mini-btn:hover { background: rgba(51, 65, 85, 0.95); }
-  #touch-ui {
-    display: none;
-    position: fixed;
-    bottom: 20px;
-    left: 20px;
-    right: 20px;
-    justify-content: space-between;
-    pointer-events: none;
-    z-index: 15;
-  }
-  @media (pointer: coarse) {
-    #touch-ui { display: flex; }
-    .controls-hint { display: none; }
-  }
-  .touch-group { display: flex; gap: 14px; pointer-events: auto; }
-  .t-btn {
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    background: rgba(15, 23, 32, 0.65);
-    border: 2px solid rgba(255, 255, 255, 0.25);
-    color: white;
-    font-size: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(4px);
-  }
-  .t-btn:active { background: rgba(249, 115, 22, 0.6); border-color: #f97316; }
+  .mini-btn { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(255,255,255,0.18); color: #f1f5f9; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
 
 <div id="hud">
   <div class="panel">
-    <div>
-      <div class="stat-label">Course</div>
-      <div class="stat-val" id="lvl-display">1 / 4</div>
-    </div>
-    <div>
-      <div class="stat-label">Time</div>
-      <div class="stat-val" id="time-display">0.0s</div>
-    </div>
-    <div>
-      <div class="stat-label">Mode</div>
-      <div class="stat-val" id="mode-display" style="color:#4ade80;">DRIVE</div>
-    </div>
+    <div><div class="stat-label">Course</div><div class="stat-val" id="lvl-display">1 / 4</div></div>
+    <div><div class="stat-label">Time</div><div class="stat-val" id="time-display">0.0s</div></div>
+    <div><div class="stat-label">Mode</div><div class="stat-val" id="mode-display" style="color:#4ade80;">DRIVE</div></div>
   </div>
   <div id="top-btns">
     <button class="mini-btn" id="sound-btn">Sound: ON</button>
@@ -172,24 +40,13 @@
 </div>
 
 <div class="controls-hint">
-  <b>W / Up</b> Throttle &nbsp;|&nbsp; <b>S / Down</b> Walk Reverse (Legs) &nbsp;|&nbsp; <b>A / D</b> or <b>Left / Right</b> Lean &nbsp;|&nbsp; <b>Space</b> Brake &nbsp;|&nbsp; <b>C</b> Checkpoint &nbsp;|&nbsp; <b>R</b> Restart
-</div>
-
-<div id="touch-ui">
-  <div class="touch-group">
-    <div class="t-btn" data-key="ArrowLeft">↺</div>
-    <div class="t-btn" data-key="ArrowRight">↻</div>
-  </div>
-  <div class="touch-group">
-    <div class="t-btn" data-key="ArrowDown">🚶</div>
-    <div class="t-btn" data-key="ArrowUp">⚡</div>
-  </div>
+  <b>W / Up</b> Throttle &nbsp;|&nbsp; <b>S / Down</b> Leg Walk Reverse &nbsp;|&nbsp; <b>A / D</b> or <b>Left / Right</b> Lean &nbsp;|&nbsp; <b>Space</b> Brake &nbsp;|&nbsp; <b>C</b> Checkpoint &nbsp;|&nbsp; <b>R</b> Restart
 </div>
 
 <div id="overlay">
   <h1 id="ov-title">FOREST TRIALS</h1>
-  <p id="ov-sub">Master throttle control, realistic suspension, and leg-assisted reversing.</p>
-  <button class="btn" id="ov-btn">START RIDE</button>
+  <p id="ov-sub">Realistic suspension, anti-wall-climb physics, and leg-assisted reversing.</p>
+  <button class="btn" id="ov-btn" onclick="handleStartClick()">START RIDE</button>
 </div>
 
 <canvas id="game"></canvas>
@@ -197,37 +54,26 @@
 <script>
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-
 let W = canvas.width = window.innerWidth;
 let H = canvas.height = window.innerHeight;
-window.addEventListener('resize', () => {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-});
+window.addEventListener('resize', () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
 
-let audioCtx = null;
-let soundEnabled = true;
-let engineOsc = null, engineGain = null, filterNode = null;
-let lastStepTime = 0;
+let audioCtx = null, soundEnabled = true, engineOsc = null, engineGain = null, filterNode = null, lastStepTime = 0;
 
 function initAudio() {
   try {
-    if (audioCtx) {
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return;
-    }
+    if (audioCtx) return;
     const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
     audioCtx = new AC();
     engineOsc = audioCtx.createOscillator();
     engineGain = audioCtx.createGain();
     filterNode = audioCtx.createBiquadFilter();
-
     engineOsc.type = 'sawtooth';
     engineOsc.frequency.value = 42;
     filterNode.type = 'lowpass';
     filterNode.frequency.value = 180;
     engineGain.gain.value = 0.04;
-
     engineOsc.connect(filterNode);
     filterNode.connect(engineGain);
     engineGain.connect(audioCtx.destination);
@@ -236,18 +82,14 @@ function initAudio() {
 }
 
 function updateEngineSound(rpm, active, walking) {
-  if (!audioCtx || !soundEnabled) {
-    if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
-    return;
-  }
+  if (!audioCtx || !soundEnabled || !engineGain) return;
   const now = audioCtx.currentTime;
   if (!active || walking) {
     engineOsc.frequency.setTargetAtTime(36, now, 0.08);
     filterNode.frequency.setTargetAtTime(120, now, 0.08);
-    engineGain.gain.setTargetAtTime(0.025, now, 0.08);
+    engineGain.gain.setTargetAtTime(0.02, now, 0.08);
   } else {
-    const freq = 38 + rpm * 115;
-    engineOsc.frequency.setTargetAtTime(freq, now, 0.05);
+    engineOsc.frequency.setTargetAtTime(38 + rpm * 115, now, 0.05);
     filterNode.frequency.setTargetAtTime(160 + rpm * 520, now, 0.05);
     engineGain.gain.setTargetAtTime(0.04 + rpm * 0.06, now, 0.05);
   }
@@ -258,39 +100,17 @@ function playStepSound() {
   const now = audioCtx.currentTime;
   if (now - lastStepTime < 0.24) return;
   lastStepTime = now;
-
-  const bufferSize = audioCtx.sampleRate * 0.07;
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
-
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = buffer;
-  const filt = audioCtx.createBiquadFilter();
-  filt.type = 'bandpass';
-  filt.frequency.value = 650;
-  const gain = audioCtx.createGain();
-  gain.gain.value = 0.09;
-
-  noise.connect(filt);
-  filt.connect(gain);
-  gain.connect(audioCtx.destination);
-  noise.start();
-}
-
-function playCrashSound() {
-  if (!audioCtx || !soundEnabled) return;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(140, audioCtx.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(32, audioCtx.currentTime + 0.35);
-  gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+  osc.frequency.setValueAtTime(110, now);
+  osc.frequency.exponentialRampToValueAtTime(45, now + 0.07);
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
   osc.connect(gain);
   gain.connect(audioCtx.destination);
   osc.start();
-  osc.stop(audioCtx.currentTime + 0.36);
+  osc.stop(now + 0.08);
 }
 
 const keys = {};
@@ -299,36 +119,88 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyR') resetLevel(false);
   if (e.code === 'KeyC') resetLevel(true);
 });
-window.addEventListener('keyup', e => keys[e.code] = false);
-
-document.querySelectorAll('.t-btn').forEach(btn => {
-  const k = btn.dataset.key;
-  btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; });
-  btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; });
-});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 document.getElementById('sound-btn').onclick = () => {
   initAudio();
   soundEnabled = !soundEnabled;
-  document.getElementById('sound-btn').textContent = `Sound: ${soundEnabled ? 'ON' : 'OFF'}`;
+  document.getElementById('sound-btn').textContent = 'Sound: ' + (soundEnabled ? 'ON' : 'OFF');
 };
 document.getElementById('cp-btn').onclick = () => resetLevel(true);
 document.getElementById('restart-btn').onclick = () => resetLevel(false);
 
-function buildLevels() {
-  return [
-    {
-      name: "SUNLIT PINE TRAIL",
-      start: { x: 180, y: 340 },
-      checkpoints:,
-      finishX: 4100,
-      segments: [
-        { x1: -200, y1: 100, x2: 60, y2: 420, type: 'stone' },
-        { x1: 60, y1: 420, x2: 520, y2: 420, type: 'dirt' },
-        { x1: 520, y1: 420, x2: 760, y2: 350, type: 'dirt' },
-        { x1: 760, y1: 350, x2: 960, y2: 430, type: 'dirt' },
-        { x1: 960, y1: 430, x2: 1220, y2: 430, type: 'dirt' },
-        { x1: 1220, y1: 430, x2: 1380, y2: 365, type: 'wood' },
-        { x1: 1380, y1: 365, x2: 1385, y2: 440, type: 'wood' },
-        { x1: 1385, y1: 440, x2: 1750, y2: 440, type: 'dirt' },
-        { x1: 1750, y1: 440, x2: 1980, y2: 375, type: 'dirt' },
+const levels = new Array(
+  {
+    start: { x: 180, y: 340 },
+    checkpoints: new Array(1450, 2900),
+    finishX: 4100,
+    segments: new Array(
+      { x1: -200, y1: 100, x2: 60, y2: 420, type: 'stone' },
+      { x1: 60, y1: 420, x2: 520, y2: 420, type: 'dirt' },
+      { x1: 520, y1: 420, x2: 760, y2: 350, type: 'dirt' },
+      { x1: 760, y1: 350, x2: 960, y2: 430, type: 'dirt' },
+      { x1: 960, y1: 430, x2: 1220, y2: 430, type: 'dirt' },
+      { x1: 1220, y1: 430, x2: 1380, y2: 365, type: 'wood' },
+      { x1: 1380, y1: 365, x2: 1385, y2: 440, type: 'wood' },
+      { x1: 1385, y1: 440, x2: 1750, y2: 440, type: 'dirt' },
+      { x1: 1750, y1: 440, x2: 1980, y2: 375, type: 'dirt' },
+      { x1: 1980, y1: 375, x2: 2220, y2: 450, type: 'dirt' },
+      { x1: 2220, y1: 450, x2: 2520, y2: 450, type: 'dirt' },
+      { x1: 2520, y1: 450, x2: 2580, y2: 425, type: 'stone' },
+      { x1: 2580, y1: 425, x2: 2586, y2: 382, type: 'stone' },
+      { x1: 2586, y1: 382, x2: 2950, y2: 382, type: 'dirt' },
+      { x1: 2950, y1: 382, x2: 3160, y2: 325, type: 'wood' },
+      { x1: 3160, y1: 325, x2: 3165, y2: 520, type: 'stone' },
+      { x1: 3165, y1: 520, x2: 3340, y2: 520, type: 'dirt' },
+      { x1: 3340, y1: 520, x2: 3348, y2: 365, type: 'stone' },
+      { x1: 3348, y1: 365, x2: 3680, y2: 390, type: 'wood' },
+      { x1: 3680, y1: 390, x2: 4400, y2: 390, type: 'dirt' }
+    )
+  },
+  {
+    start: { x: 180, y: 340 },
+    checkpoints: new Array(1500, 3250),
+    finishX: 4550,
+    segments: new Array(
+      { x1: -200, y1: 100, x2: 60, y2: 420, type: 'stone' },
+      { x1: 60, y1: 420, x2: 480, y2: 420, type: 'dirt' },
+      { x1: 480, y1: 420, x2: 720, y2: 490, type: 'dirt' },
+      { x1: 720, y1: 490, x2: 1040, y2: 395, type: 'wood' },
+      { x1: 1040, y1: 395, x2: 1046, y2: 540, type: 'stone' },
+      { x1: 1046, y1: 540, x2: 1210, y2: 540, type: 'dirt' },
+      { x1: 1210, y1: 540, x2: 1216, y2: 420, type: 'stone' },
+      { x1: 1216, y1: 420, x2: 1750, y2: 420, type: 'dirt' },
+      { x1: 1750, y1: 420, x2: 1830, y2: 390, type: 'stone' },
+      { x1: 1830, y1: 390, x2: 1835, y2: 350, type: 'stone' },
+      { x1: 1835, y1: 350, x2: 2040, y2: 350, type: 'stone' },
+      { x1: 2040, y1: 350, x2: 2045, y2: 305, type: 'stone' },
+      { x1: 2045, y1: 305, x2: 2350, y2: 315, type: 'dirt' },
+      { x1: 2350, y1: 315, x2: 2680, y2: 485, type: 'dirt' },
+      { x1: 2680, y1: 485, x2: 2940, y2: 375, type: 'wood' },
+      { x1: 2940, y1: 375, x2: 2945, y2: 560, type: 'stone' },
+      { x1: 2945, y1: 560, x2: 3140, y2: 560, type: 'dirt' },
+      { x1: 3140, y1: 560, x2: 3146, y2: 410, type: 'stone' },
+      { x1: 3146, y1: 410, x2: 3550, y2: 410, type: 'dirt' },
+      { x1: 3550, y1: 410, x2: 3630, y2: 375, type: 'wood' },
+      { x1: 3630, y1: 375, x2: 3710, y2: 405, type: 'wood' },
+      { x1: 3710, y1: 405, x2: 3790, y2: 365, type: 'wood' },
+      { x1: 3790, y1: 365, x2: 3870, y2: 400, type: 'wood' },
+      { x1: 3870, y1: 400, x2: 4850, y2: 400, type: 'dirt' }
+    )
+  },
+  {
+    start: { x: 180, y: 340 },
+    checkpoints: new Array(1700, 3150),
+    finishX: 4650,
+    segments: new Array(
+      { x1: -200, y1: 100, x2: 60, y2: 420, type: 'stone' },
+      { x1: 60, y1: 420, x2: 550, y2: 420, type: 'dirt' },
+      { x1: 550, y1: 420, x2: 750, y2: 330, type: 'stone' },
+      { x1: 750, y1: 330, x2: 756, y2: 470, type: 'stone' },
+      { x1: 756, y1: 470, x2: 1120, y2: 470, type: 'dirt' },
+      { x1: 1120, y1: 470, x2: 1340, y2: 365, type: 'wood' },
+      { x1: 1340, y1: 365, x2: 1345, y2: 510, type: 'stone' },
+      { x1: 1345, y1: 510, x2: 1490, y2: 510, type: 'dirt' },
+      { x1: 1490, y1: 510, x2: 1496, y2: 385, type: 'stone' },
+      { x1: 1496, y1: 385, x2: 1920, y2: 385, type: 'dirt' },
+      { x1: 1920, y1: 385, x2: 1925, y2: 342, type: 'stone' },
